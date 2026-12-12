@@ -1,0 +1,25 @@
+@model HealthCare.Models.DoctorDashboardViewModel
+@{ ViewBag.Title = "My dashboard"; Layout = "~/Views/Shared/_Layout.cshtml"; ViewBag.IsDoctor = true; }
+<div class="doctor-welcome"><div><p class="eyebrow">CLINICAL WORKSPACE · @DateTime.Now.ToString("dddd, dd MMMM yyyy").ToUpperInvariant()</p><h1>Good day, @Model.DisplayName</h1><p>@Model.Specialization <span>·</span> @Model.DepartmentName</p></div><a class="doctor-profile-link" href="@Url.Action("Profile", "Account")"><i class="fa-regular fa-user"></i> My profile</a></div>
+<div class="doctor-stat-grid">
+    <div class="doctor-stat-card"><span class="doctor-stat-icon teal"><i class="fa-regular fa-calendar-check"></i></span><div><small>Today's appointments</small><strong>@Model.TodayAppointments</strong></div></div>
+    <div class="doctor-stat-card"><span class="doctor-stat-icon blue"><i class="fa-solid fa-clock"></i></span><div><small>Upcoming visits</small><strong>@Model.UpcomingAppointments</strong></div></div>
+    <div class="doctor-stat-card"><span class="doctor-stat-icon violet"><i class="fa-solid fa-stethoscope"></i></span><div><small>Completed visits</small><strong>@Model.CompletedAppointments</strong></div></div>
+</div>
+<section class="panel doctor-appointments" id="appointments">
+    <div class="panel-heading"><div><h2>Upcoming appointments</h2><p>Your schedule, starting today</p></div><span class="count-pill">@Model.Appointments.Count visits</span></div>
+    @if (Model.Appointments.Count == 0)
+    {
+        <div class="doctor-empty"><span><i class="fa-regular fa-calendar"></i></span><strong>Your schedule is clear</strong><p>New appointments assigned to you will appear here.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table appointment-table doctor-table"><thead><tr><th>DATE &amp; TIME</th><th>PATIENT</th><th>REASON FOR VISIT</th><th>STATUS</th></tr></thead><tbody>
+        @foreach (var appointment in Model.Appointments)
+        {
+            <tr><td><strong>@appointment.StartsAt.ToString("dd MMM yyyy")</strong><small class="doctor-time">@appointment.StartsAt.ToString("hh:mm tt") – @appointment.EndsAt.ToString("hh:mm tt")</small></td><td><span class="person-avatar">@appointment.PatientName.Substring(0, 1).ToUpperInvariant()</span>@appointment.PatientName</td><td>@(string.IsNullOrWhiteSpace(appointment.Reason) ? "General consultation" : appointment.Reason)</td><td><span class="status-pill @appointment.Status.ToLowerInvariant()">@appointment.Status</span></td></tr>
+        }
+        </tbody></table></div>
+    }
+</section>
+<div class="doctor-security-note"><i class="fa-solid fa-shield-halved"></i><span>You are signed in to the doctor workspace. Patient information is visible only to authorized clinical staff.</span></div>

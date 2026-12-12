@@ -1,0 +1,18 @@
+@model HealthCare.Models.ProfileViewModel
+@{ ViewBag.Title = "Profile"; }
+<div class="dashboard-heading"><div><p class="eyebrow">ACCOUNT SETTINGS</p><h1>Edit your profile</h1><p class="muted">Update your account details and password.</p></div><a href="@Url.Action("Index", "Admin")" class="btn btn-light refresh-btn"><i class="fa-solid fa-arrow-left"></i> Dashboard</a></div>
+@if (TempData["Message"] != null) { <div class="profile-success"><i class="fa-solid fa-circle-check"></i> @TempData["Message"]</div> }
+<div class="profile-card">
+    @using (Html.BeginForm("Profile", "Account", FormMethod.Post, new { @class = "profile-form", autocomplete = "off" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(false, "Please review the information below.", new { @class = "profile-validation" })
+        <section class="profile-section"><div class="profile-section-heading"><span class="profile-section-icon"><i class="fa-regular fa-user"></i></span><div><h2>Personal information</h2><p>These details appear in your administrator account.</p></div></div>
+            <div class="profile-fields"><div class="profile-field"><label for="FirstName">First name</label>@Html.TextBoxFor(m => m.FirstName, new { autocomplete = "given-name" })@Html.ValidationMessageFor(m => m.FirstName)</div><div class="profile-field"><label for="LastName">Last name</label>@Html.TextBoxFor(m => m.LastName, new { autocomplete = "family-name" })@Html.ValidationMessageFor(m => m.LastName)</div><div class="profile-field profile-field-wide"><label for="Email">Email address</label>@Html.TextBoxFor(m => m.Email, new { type = "email", autocomplete = "email" })@Html.ValidationMessageFor(m => m.Email)</div></div>
+        </section>
+        <section class="profile-section"><div class="profile-section-heading"><span class="profile-section-icon password-icon"><i class="fa-solid fa-lock"></i></span><div><h2>Change password</h2><p>Leave these fields blank if you want to keep your current password.</p></div></div>
+            <div class="profile-fields"><div class="profile-field profile-field-wide"><label for="CurrentPassword">Current password</label>@Html.PasswordFor(m => m.CurrentPassword, new { autocomplete = "current-password" })@Html.ValidationMessageFor(m => m.CurrentPassword)</div><div class="profile-field"><label for="NewPassword">New password</label>@Html.PasswordFor(m => m.NewPassword, new { autocomplete = "new-password" })@Html.ValidationMessageFor(m => m.NewPassword)</div><div class="profile-field"><label for="ConfirmNewPassword">Confirm new password</label>@Html.PasswordFor(m => m.ConfirmNewPassword, new { autocomplete = "new-password" })@Html.ValidationMessageFor(m => m.ConfirmNewPassword)</div><p class="profile-hint">Use at least 12 characters.</p></div>
+        </section>
+        <div class="profile-actions"><a href="@Url.Action("Index", "Admin")" class="profile-cancel">Cancel</a><button type="submit" class="profile-save"><i class="fa-solid fa-check"></i> Save changes</button></div>
+    }
+</div>

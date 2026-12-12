@@ -1,0 +1,14 @@
+@model HealthCare.Models.AdminDashboardViewModel
+@{ ViewBag.Title = "Overview"; Layout = "~/Views/Shared/_Layout.cshtml"; }
+<div class="dashboard-heading"><div><p class="eyebrow">@DateTime.Now.ToString("dddd, MMMM dd, yyyy").ToUpperInvariant()</p><h1>Good day, @ViewBag.DisplayName</h1><p class="muted">Here is what is happening across your hospital today.</p></div><a href="@Url.Action("Index","Admin")" class="btn btn-light refresh-btn"><i class="fa-solid fa-arrows-rotate"></i> Refresh</a></div>
+<div class="stats-grid">
+ <div class="stat-card"><div class="stat-icon teal"><i class="fa-solid fa-bed-pulse"></i></div><span>Active patients</span><strong>@Model.Statistics.TotalPatients.ToString("N0")</strong><small>Registered patients</small></div>
+ <div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-user-doctor"></i></div><span>Medical team</span><strong>@Model.Statistics.TotalDoctors.ToString("N0")</strong><small>Active doctors</small></div>
+ <div class="stat-card"><div class="stat-icon violet"><i class="fa-regular fa-calendar-check"></i></div><span>Appointments</span><strong>@Model.Statistics.TotalAppointments.ToString("N0")</strong><small>@Model.Statistics.TodaysAppointments today</small></div>
+ <div class="stat-card"><div class="stat-icon amber"><i class="fa-solid fa-indian-rupee-sign"></i></div><span>Monthly revenue</span><strong>&#8377;@Model.Statistics.MonthlyRevenue.ToString("N0")</strong><small>@Model.Statistics.PendingBills pending bills</small></div>
+</div>
+<section class="panel appointment-panel"><div class="panel-heading"><div><h2>Today's appointments</h2><p>Live schedule across all departments</p></div><span class="count-pill">@Model.TodaysAppointments.Count scheduled</span></div>
+<div class="table-responsive"><table class="table appointment-table"><thead><tr><th>TIME</th><th>PATIENT</th><th>DOCTOR</th><th>SPECIALTY</th><th>STATUS</th></tr></thead><tbody>
+@if (Model.TodaysAppointments.Count == 0) { <tr><td colspan="5" class="empty-state"><i class="fa-regular fa-calendar"></i><br/>No appointments scheduled for today.</td></tr> }
+@foreach (var appointment in Model.TodaysAppointments) { <tr><td class="time-cell">@appointment.StartsAt.ToString("hh:mm tt")</td><td><span class="person-avatar">@appointment.PatientName.Substring(0,1)</span>@appointment.PatientName</td><td>@appointment.DoctorName</td><td>@appointment.Specialization</td><td><span class="status-pill @appointment.Status.ToLowerInvariant()">@appointment.Status</span></td></tr> }
+</tbody></table></div></section>

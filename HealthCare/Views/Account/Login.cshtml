@@ -1,0 +1,17 @@
+@model HealthCare.Models.LoginViewModel
+@{ ViewBag.Title = "Sign in"; Layout = "~/Views/Shared/_AuthLayout.cshtml"; }
+<div class="auth-card">
+    <div class="brand-mark"><i class="fa-solid fa-heart-pulse"></i></div>
+    <p class="eyebrow">HEALTHCARE MANAGEMENT</p><h1>Welcome back</h1><p class="muted">Sign in to continue to your workspace.</p>
+    @if (TempData["Message"] != null) { <div class="alert alert-success">@TempData["Message"]</div> }
+    @Html.ValidationSummary(true, "", new { @class = "alert alert-danger" })
+    @using (Html.BeginForm("Login", "Account", FormMethod.Post, new { @class = "auth-form" })) {
+        @Html.AntiForgeryToken()
+        <label for="Email">Email address</label>@Html.TextBoxFor(m => m.Email, new { @class = "form-control", type = "email", autocomplete = "username", placeholder = "name@hospital.com" })@Html.ValidationMessageFor(m => m.Email)
+        <label for="Password">Password</label>@Html.PasswordFor(m => m.Password, new { @class = "form-control", autocomplete = "current-password", placeholder = "Enter your password" })@Html.ValidationMessageFor(m => m.Password)
+        <div class="remember-row">@Html.CheckBoxFor(m => m.RememberMe) <span>Keep me signed in</span></div>
+        <button class="btn btn-primary w-100" type="submit">Sign in <i class="fa-solid fa-arrow-right"></i></button>
+    }
+    <div class="auth-foot"><i class="fa-solid fa-shield-halved"></i> Protected access for authorized hospital personnel</div>
+</div>
+<p class="auth-switch">Doctor? <a href="@Url.Action("DoctorLogin", "Account")">Sign in to the clinical portal</a></p>

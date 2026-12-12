@@ -1,0 +1,125 @@
+@using System.Data
+@using System.Text.RegularExpressions
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var rows = ViewBag.Rows as DataTable;
+    var kind = (string)ViewBag.Kind;
+    var title = (string)ViewBag.Title;
+    var fields = ((string)ViewBag.Fields).Split(',');
+    var icon = kind == "Patient" ? "fa-user-group" : kind == "Doctor" ? "fa-user-doctor" : kind == "Appointment" ? "fa-calendar-check" : kind == "MedicalRecord" ? "fa-file-medical" : kind == "Bill" ? "fa-wallet" : kind == "Schedule" ? "fa-clock" : "fa-chart-line";
+    var intro = kind == "Patient" ? "Manage patient profiles and essential contact details." : kind == "Doctor" ? "Manage your medical team and their professional details." : kind == "Appointment" ? "Book visits and keep the daily schedule up to date." : kind == "MedicalRecord" ? "Record diagnoses, treatments, and clinical notes." : kind == "Bill" ? "Create patient bills and record incoming payments." : kind == "Schedule" ? "Set recurring availability for your doctors." : "A live snapshot of activity across your hospital.";
+}
+
+<div class="operations-hero">
+    <div class="operations-hero-icon"><i class="fa-solid @icon"></i></div>
+    <div class="operations-hero-copy">
+        <p class="eyebrow">CARE MANAGEMENT</p>
+        <h1>@title</h1>
+        <p>@intro</p>
+    </div>
+    <a href="@Url.Action("Index", "Admin")" class="operations-back"><i class="fa-solid fa-arrow-left"></i><span>Overview</span></a>
+</div>
+
+@if (TempData["Message"] != null) { <div class="operation-alert success"><i class="fa-solid fa-circle-check"></i>@TempData["Message"]</div> }
+@if (TempData["Error"] != null) { <div class="operation-alert error"><i class="fa-solid fa-circle-exclamation"></i>@TempData["Error"]</div> }
+
+@if (kind != "Report")
+{
+    <section class="operation-card">
+            <div class="operation-card-heading">
+            <div class="operation-card-icon"><i class="fa-solid fa-plus"></i></div>
+            <div><h2>Add @kind</h2><p>Complete the fields below to create a new record.</p></div>
+        </div>
+        @using (Html.BeginForm("Create", "Operations", FormMethod.Post, new { @class = "operation-form" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="kind" value="@kind" />
+            <div class="operation-fields">
+                @foreach (var field in fields)
+                {
+                    var name = field.Trim();
+                    var type = name == "DateOfBirth" || name == "DueAt" ? "date" : name == "StartsAt" || name == "EndsAt" ? "datetime-local" : name == "StartTime" || name == "EndTime" ? "time" : name == "Password" ? "password" : name == "ConsultationFee" || name == "Quantity" || name == "UnitPrice" ? "number" : "text";
+                    var pretty = Regex.Replace(name, "(\\B[A-Z])", " $1");
+                    <label class="operation-field">
+                        <span>@pretty</span>
+                        <input name="@name" type="@type" placeholder="@(name == "Password" ? "At least 12 characters" : "Enter " + pretty.ToLowerInvariant())" @(name == "Password" ? "required minlength=12" : "") @(type == "number" ? "step=0.01" : "") />
+                    </label>
+                }
+            </div>
+            <div class="operation-form-footer"><span><i class="fa-solid fa-circle-info"></i> Fields are saved to the hospital database.</span><button type="submit" class="operation-submit"><i class="fa-solid fa-plus"></i> Add @kind</button></div>
+        }
+    </section>
+}
+
+@if (kind == "Bill")
+{
+    <section class="operation-card payment-card">
+            <div class="operation-card-heading">
+            <div class="operation-card-icon payment-icon"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+            <div><h2>Record a payment</h2><p>Payments are checked against the bill’s outstanding balance.</p></div>
+        </div>
+        @using (Html.BeginForm("RecordPayment", "Operations", FormMethod.Post, new { @class = "operation-form" }))
+        {
+            @Html.AntiForgeryToken()
+            <div class="operation-fields">
+                <label class="operation-field"><span>Bill ID</span><input name="billId" type="number" min="1" placeholder="Enter bill ID" required /></label>
+                <label class="operation-field"><span>Amount</span><input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></label>
+                <label class="operation-field"><span>Payment method</span><select name="method"><option>Cash</option><option>Card</option><option>UPI</option><option>BankTransfer</option><option>Insurance</option></select></label>
+                <label class="operation-field"><span>Transaction reference <small>Optional</small></span><input name="transactionReference" placeholder="Reference number" /></label>
+            </div>
+            <div class="operation-form-footer"><span><i class="fa-solid fa-lock"></i> Payment entries are recorded securely.</span><button type="submit" class="operation-submit"><i class="fa-solid fa-check"></i> Record payment</button></div>
+        }
+    </section>
+}
+
+<section class="operation-card records-card">
+    <div class="records-heading">
+        <div><p class="eyebrow">@(kind == "Report" ? "AT A GLANCE" : "DATABASE")</p><h2>@(kind == "Report" ? "Hospital summary" : "Recent records")</h2><p>@(kind == "Report" ? "A current snapshot of key hospital activity." : "Search and review the latest saved records.")</p></div>
+        <span class="records-count"><strong id="visibleRecordCount">@(rows == null ? 0 : rows.Rows.Count)</strong><small>@(kind == "Report" ? "metrics" : "records shown")</small></span>
+    </div>
+    <div class="records-toolbar"><label class="records-search"><i class="fa-solid fa-magnifying-glass"></i><input id="recordSearch" type="search" placeholder="Search this table" aria-label="Search records" /></label><span class="table-hint"><i class="fa-solid fa-arrows-left-right"></i> Scroll to see all columns</span></div>
+    <div class="table-responsive"><table class="table operation-table" id="recordsTable">
+        <thead><tr>@foreach (DataColumn column in rows.Columns) { <th>@Regex.Replace(column.ColumnName, "(\\B[A-Z])", " $1")</th> }@if (kind == "Patient" || kind == "Doctor" || kind == "Appointment") { <th>Update status</th> }</tr></thead>
+        <tbody>
+        @if (rows.Rows.Count == 0) { <tr class="operation-empty-row"><td class="operation-empty" colspan="@(rows.Columns.Count + 1)"><span><i class="fa-regular fa-folder-open"></i></span><strong>No records yet</strong><small>New records will appear here after you add them.</small></td></tr> }
+        @foreach (DataRow row in rows.Rows)
+        {
+            var currentStatus = kind == "Doctor" ? ((bool)row["IsActive"] ? "Active" : "Inactive") : rows.Columns.Contains("Status") ? Convert.ToString(row["Status"]) : "";
+            <tr>
+                @foreach (DataColumn column in rows.Columns)
+                {
+                    var value = row[column] == DBNull.Value ? "—" : Convert.ToString(row[column]);
+                    if (column.ColumnName == "Status" || column.ColumnName == "IsActive")
+                    {
+                        <td><span class="state-badge @((currentStatus ?? "").ToLowerInvariant())">@(column.ColumnName == "IsActive" ? currentStatus : value)</span></td>
+                    }
+                    else if (column.DataType == typeof(DateTime))
+                    {
+                        <td>@(((DateTime)row[column]).ToString("dd MMM yyyy, h:mm tt"))</td>
+                    }
+                    else if (column.ColumnName == "Total" || column.ColumnName == "Paid" || column.ColumnName == "Balance" || column.ColumnName == "ConsultationFee")
+                    {
+                        <td class="amount-cell">&#8377;@value</td>
+                    }
+                    else { <td>@value</td> }
+                }
+                @if (kind == "Patient" || kind == "Doctor" || kind == "Appointment")
+                {
+                    <td>
+                        @using (Html.BeginForm("UpdateStatus", "Operations", FormMethod.Post, new { @class = "inline-status" }))
+                        {
+                            @Html.AntiForgeryToken()<input type="hidden" name="kind" value="@kind" /><input type="hidden" name="id" value="@row["ID"]" />
+                            <select name="status" aria-label="Change status">
+                                @if (kind == "Patient") { <option selected="@(currentStatus == "Active")">Active</option><option selected="@(currentStatus == "Inactive")">Inactive</option><option selected="@(currentStatus == "Deceased")">Deceased</option> }
+                                else if (kind == "Doctor") { <option selected="@(currentStatus == "Active")">Active</option><option selected="@(currentStatus == "Inactive")">Inactive</option> }
+                                else { <option selected="@(currentStatus == "Booked")">Booked</option><option selected="@(currentStatus == "Confirmed")">Confirmed</option><option selected="@(currentStatus == "CheckedIn")">Checked in</option><option selected="@(currentStatus == "Completed")">Completed</option><option selected="@(currentStatus == "Cancelled")">Cancelled</option><option selected="@(currentStatus == "NoShow")">No show</option> }
+                            </select><button type="submit" aria-label="Save status"><i class="fa-solid fa-check"></i></button>
+                        }
+                    </td>
+                }
+            </tr>
+        }
+        </tbody>
+    </table></div>
+</section>
+

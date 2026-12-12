@@ -1,0 +1,59 @@
+USE HealthcareDB;
+GO
+CREATE OR ALTER PROCEDURE dbo.usp_Users_Create
+ @Email nvarchar(256), @PasswordHash nvarchar(512), @PasswordSalt nvarchar(256),
+ @FirstName nvarchar(100), @LastName nvarchar(100), @Phone nvarchar(30)=NULL, @RoleName nvarchar(50)
+AS
+BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ BEGIN TRANSACTION;
+ INSERT dbo.Users(Email,PasswordHash,PasswordSalt,FirstName,LastName,Phone)
+ VALUES(LOWER(LTRIM(RTRIM(@Email))),@PasswordHash,@PasswordSalt,@FirstName,@LastName,@Phone);
+ DECLARE @UserId int=SCOPE_IDENTITY();
+ INSERT dbo.UserRoles(UserId,RoleId) SELECT @UserId,RoleId FROM dbo.Roles WHERE Name=@RoleName;
+ IF @@ROWCOUNT=0 THROW 50001, 'Specified role does not exist.', 1;
+ COMMIT;
+ SELECT @UserId AS UserId;
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.usp_Users_GetForLogin @Email nvarchar(256)
+AS
+BEGIN
+ SET NOCOUNT ON;
+ SELECT u.UserId,u.Email,u.PasswordHash,u.PasswordSalt,u.FirstName,u.LastName,u.IsActive,u.IsLocked,u.FailedLoginCount,
+        r.Name AS RoleName
+ FROM dbo.Users u LEFT JOIN dbo.UserRoles ur ON ur.UserId=u.UserId LEFT JOIN dbo.Roles r ON r.RoleId=ur.RoleId
+ WHERE u.Email=LOWER(LTRIM(RTRIM(@Email)));
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.usp_Users_RecordLogin @UserId int, @Succeeded bit
+AS
+BEGIN
+ SET NOCOUNT ON;
+ IF @Succeeded=1 UPDATE dbo.Users SET FailedLoginCount=0,LastLoginAt=SYSUTCDATETIME() WHERE UserId=@UserId;
+ ELSE UPDATE dbo.Users SET FailedLoginCount=FailedLoginCount+1,IsLocked=CASE WHEN FailedLoginCount+1>=10 THEN 1 ELSE IsLocked END WHERE UserId=@UserId;
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.usp_Dashboard_GetAdminStatistics
+AS
+BEGIN
+ SET NOCOUNT ON;
+ SELECT (SELECT COUNT(*) FROM dbo.Patients WHERE Status='Active') AS TotalPatients,
+        (SELECT COUNT(*) FROM dbo.Doctors WHERE IsActive=1) AS TotalDoctors,
+        (SELECT COUNT(*) FROM dbo.Appointments) AS TotalAppointments,
+        (SELECT COUNT(*) FROM dbo.Appointments WHERE StartsAt>=CONVERT(date,SYSDATETIME()) AND StartsAt<DATEADD(day,1,CONVERT(date,SYSDATETIME())) AND Status NOT IN ('Cancelled','NoShow')) AS TodaysAppointments,
+        (SELECT ISNULL(SUM(p.Amount),0) FROM dbo.Payments p WHERE p.PaidAt>=DATEFROMPARTS(YEAR(GETDATE()),MONTH(GETDATE()),1)) AS MonthlyRevenue,
+        (SELECT COUNT(*) FROM dbo.Bills WHERE Status IN ('Pending','PartiallyPaid')) AS PendingBills;
+
+ SELECT TOP(8) a.AppointmentId,a.StartsAt,a.Status,
+        CONCAT(pu.FirstName,' ',pu.LastName) AS PatientName,
+        CONCAT(du.FirstName,' ',du.LastName) AS DoctorName,d.Specialization
+ FROM dbo.Appointments a JOIN dbo.Patients p ON p.PatientId=a.PatientId JOIN dbo.Users pu ON pu.UserId=p.UserId
+ JOIN dbo.Doctors d ON d.DoctorId=a.DoctorId JOIN dbo.Users du ON du.UserId=d.UserId
+ WHERE a.StartsAt>=CONVERT(date,SYSDATETIME()) AND a.StartsAt<DATEADD(day,1,CONVERT(date,SYSDATETIME()))
+ ORDER BY a.StartsAt;
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.usp_AuditLogs_Insert @UserId int=NULL,@Action nvarchar(100),@EntityName nvarchar(100)=NULL,@EntityId nvarchar(80)=NULL,@Details nvarchar(2000)=NULL,@IpAddress varchar(45)=NULL
+AS BEGIN SET NOCOUNT ON; INSERT dbo.AuditLogs(UserId,Action,EntityName,EntityId,Details,IpAddress) VALUES(@UserId,@Action,@EntityName,@EntityId,@Details,@IpAddress); END;
+GO

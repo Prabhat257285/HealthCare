@@ -1,0 +1,16 @@
+@{ ViewBag.Title = "Database unavailable"; Layout = "~/Views/Shared/_AuthLayout.cshtml"; }
+<div class="auth-card">
+    <div class="brand-mark"><i class="fa-solid fa-database"></i></div>
+    <p class="eyebrow">SETUP REQUIRED</p>
+    <h1>Database setup is required</h1>
+    @if (ViewBag.DatabaseError != null) { <div class="alert alert-danger"><strong>SQL Server reported:</strong> @ViewBag.DatabaseError</div> }
+    @if (ViewBag.DatabaseSetupGuidance != null) { <p class="muted">@ViewBag.DatabaseSetupGuidance</p> }
+    <p class="muted">The configured server is <code>(localdb)\MSSQLLocalDB</code> by default. The database must exist on that instance, and the Windows account running IIS Express must be able to access it.</p>
+    <ol class="setup-steps">
+        <li>In SSMS, connect to the same instance configured in <code>HealthCare/Web.config</code>.</li>
+        <li>Open and execute <code>Database/HealthcareDB_AllInOne.sql</code>. This creates the database, tables, relationships, seed roles, and stored procedures.</li>
+        <li>Ensure the account running IIS Express has a SQL Server login and access to the <code>HealthcareDB</code> database. Windows authentication uses that account, which may differ from your SSMS login.</li>
+        <li>Reload this page and create the first administrator.</li>
+    </ol>
+    <p class="muted setup-example">For SQL Server Express, the server is often <code>localhost\SQLEXPRESS</code>. Update the <code>HealthcareDB</code> connection string and run the script on that same instance. The Windows account running IIS Express must have access to the database.</p>
+</div>

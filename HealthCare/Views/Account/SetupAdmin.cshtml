@@ -1,0 +1,12 @@
+@model HealthCare.Models.AdminSetupViewModel
+@{ ViewBag.Title = "Initial administrator setup"; Layout = "~/Views/Shared/_AuthLayout.cshtml"; }
+<div class="auth-card"><div class="brand-mark"><i class="fa-solid fa-user-shield"></i></div><p class="eyebrow">ONE-TIME INITIALIZATION</p><h1>Create administrator</h1><p class="muted">This page closes automatically after the first account is created.</p>
+@Html.ValidationSummary(true, "", new { @class = "alert alert-danger" })
+@using (Html.BeginForm()) { @Html.AntiForgeryToken()
+<label>First name</label>@Html.TextBoxFor(m=>m.FirstName,new{@class="form-control",autocomplete="given-name"})@Html.ValidationMessageFor(m=>m.FirstName)
+<label>Last name</label>@Html.TextBoxFor(m=>m.LastName,new{@class="form-control",autocomplete="family-name"})@Html.ValidationMessageFor(m=>m.LastName)
+<label>Email address</label>@Html.TextBoxFor(m=>m.Email,new{@class="form-control",type="email",autocomplete="username"})@Html.ValidationMessageFor(m=>m.Email)
+<label>Password (at least 12 characters)</label>@Html.PasswordFor(m=>m.Password,new{@class="form-control",autocomplete="new-password"})@Html.ValidationMessageFor(m=>m.Password)
+<label>Confirm password</label>@Html.PasswordFor(m=>m.ConfirmPassword,new{@class="form-control",autocomplete="new-password"})@Html.ValidationMessageFor(m=>m.ConfirmPassword)
+<button class="btn btn-primary w-100 mt-4" type="submit">Create administrator</button> }
+</div>
