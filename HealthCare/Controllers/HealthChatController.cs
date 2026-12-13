@@ -19,6 +19,7 @@ namespace HealthCare.Controllers
             ViewBag.Title = "Health assistant";
             ViewBag.DisplayName = User.Identity.Name;
             ViewBag.IsDoctor = User.IsInRole("Doctor");
+            ViewBag.IsPatient = User.IsInRole("Patient");
             return View();
         }
 
@@ -50,6 +51,15 @@ namespace HealthCare.Controllers
                     break;
                 case "visit":
                     task = "Turn the notes into a concise appointment preparation checklist: key points to tell the clinician, questions to ask, and any details the user may want to bring. Do not diagnose or recommend treatment.";
+                    break;
+                case "instructions":
+                    task = "Rewrite the user's discharge or care instructions in plain language. Preserve all dates, warning signs, and clinician-provided directions exactly. Highlight unclear or missing details as questions for the care team. Never invent or change a treatment instruction.";
+                    break;
+                case "medlist":
+                    task = "Organize the user's medication names and label text into a clear list of what to verify with a pharmacist or clinician. Explain label terms generally. Do not calculate doses, check interactions, or tell the user to start, stop, or change a medicine. For a possible overdose or severe reaction, direct them to emergency services or poison control immediately.";
+                    break;
+                case "questions":
+                    task = "Generate a short prioritized list of neutral questions the user can ask their clinician about the stated concern, tests, options, and follow-up. Do not suggest a diagnosis or treatment.";
                     break;
                 default:
                     task = "Answer the user's general health information question cautiously and clearly.";

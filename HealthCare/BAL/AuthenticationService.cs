@@ -36,6 +36,20 @@ namespace HealthCare.BAL
             return _users.Create(email, hash, salt, first, last, "Admin");
         }
 
+        public int RegisterPatient(string email, string password, string first, string last, string phone)
+        {
+            string hash, salt; PasswordHasher.CreateHash(password, out hash, out salt);
+            return _users.CreatePatient(email, hash, salt, first, last, phone);
+        }
+
+        public int RegisterDoctor(string email, string password, string first, string last, string phone, string licenseNumber, string specialization, string biography)
+        {
+            string hash, salt; PasswordHasher.CreateHash(password, out hash, out salt);
+            return _users.CreatePendingDoctor(email, hash, salt, first, last, phone, licenseNumber, specialization, biography);
+        }
+
+        public bool IsActiveDoctor(int userId) { return _users.IsActiveDoctor(userId); }
+
         public LoginUser FindByEmail(string email) { return _users.FindByEmail(email); }
         public LoginUser FindOrCreateGooglePatient(string email, string first, string last)
         {

@@ -125,12 +125,15 @@
     <Compile Include="Common\PasswordHasher.cs" />
     <Compile Include="DAL\DashboardRepository.cs" />
     <Compile Include="DAL\DoctorDashboardRepository.cs" />
+    <Compile Include="DAL\PatientPortalRepository.cs" />
     <Compile Include="DAL\UserRepository.cs" />
     <Compile Include="Models\AuthenticationModels.cs" />
     <Compile Include="Models\DoctorDashboardModels.cs" />
+    <Compile Include="Models\PatientPortalModels.cs" />
     <Compile Include="Controllers\AccountController.cs" />
     <Compile Include="Controllers\AdminController.cs" />
     <Compile Include="Controllers\DoctorController.cs" />
+    <Compile Include="Controllers\PatientController.cs" />
     <Compile Include="Controllers\OperationsController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\HealthChatController.cs" />
@@ -162,6 +165,7 @@
     <Content Include="..\Database\001_HealthcareDB.sql" Link="Database\001_HealthcareDB.sql" />
     <Content Include="..\Database\002_AuthenticationDashboardProcedures.sql" Link="Database\002_AuthenticationDashboardProcedures.sql" />
     <Content Include="..\Database\003_EntityCrudProcedures.sql" Link="Database\003_EntityCrudProcedures.sql" />
+    <Content Include="..\Database\004_PerformanceIndexes.sql" Link="Database\004_PerformanceIndexes.sql" />
     <Content Include="..\Database\HealthcareDB_AllInOne.sql" Link="Database\HealthcareDB_AllInOne.sql" />
     <Content Include="..\Database\README.md" Link="Database\README.md" />
     <Content Include="Scripts\bootstrap.bundle.js" />
@@ -195,12 +199,18 @@
     <Content Include="Views\Shared\_Layout.cshtml" />
     <Content Include="Views\Shared\_AuthLayout.cshtml" />
     <Content Include="Views\Account\Login.cshtml" />
+    <Content Include="Views\Account\PatientLogin.cshtml" />
+    <Content Include="Views\Account\PatientSignup.cshtml" />
     <Content Include="Views\Account\DoctorLogin.cshtml" />
+    <Content Include="Views\Account\DoctorSignup.cshtml" />
     <Content Include="Views\Account\Profile.cshtml" />
     <Content Include="Views\Account\SetupAdmin.cshtml" />
     <Content Include="Views\Account\DatabaseUnavailable.cshtml" />
     <Content Include="Views\Admin\Index.cshtml" />
     <Content Include="Views\Doctor\Index.cshtml" />
+    <Content Include="Views\Patient\Index.cshtml" />
+    <Content Include="Views\Patient\Section.cshtml" />
+    <Content Include="Views\Patient\Book.cshtml" />
     <Content Include="Views\Operations\Page.cshtml" />
     <Content Include="Views\Home\About.cshtml" />
     <Content Include="Views\Home\Contact.cshtml" />

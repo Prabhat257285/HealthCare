@@ -11,6 +11,9 @@
     <button type="button" class="ai-tool" data-feature="symptoms"><i class="fa-solid fa-stethoscope"></i><span><strong>Symptom guide</strong><small>Organize symptoms and next steps</small></span></button>
     <button type="button" class="ai-tool" data-feature="lab"><i class="fa-solid fa-flask"></i><span><strong>Lab explainer</strong><small>Understand report terms</small></span></button>
     <button type="button" class="ai-tool" data-feature="visit"><i class="fa-solid fa-clipboard-list"></i><span><strong>Visit prep</strong><small>Prepare notes and questions</small></span></button>
+    <button type="button" class="ai-tool" data-feature="instructions"><i class="fa-solid fa-file-circle-check"></i><span><strong>Care note translator</strong><small>Simplify discharge instructions</small></span></button>
+    <button type="button" class="ai-tool" data-feature="medlist"><i class="fa-solid fa-prescription-bottle-medical"></i><span><strong>Medication list organizer</strong><small>Organize label details to verify</small></span></button>
+    <button type="button" class="ai-tool" data-feature="questions"><i class="fa-solid fa-circle-question"></i><span><strong>Question builder</strong><small>Draft questions for your clinician</small></span></button>
 </section>
 <section class="health-chat-card" aria-label="Health assistant chat">
     <div class="health-chat-notice"><i class="fa-solid fa-shield-heart"></i><span><strong>General information only</strong><br />This assistant cannot diagnose or replace a clinician. For emergencies, contact local emergency services.</span></div>
@@ -36,7 +39,7 @@
     var messages = document.getElementById('chatMessages');
     var send = document.getElementById('healthChatSend');
     var feature = 'chat';
-    var placeholders = { chat: 'Ask a health question…', symptoms: 'Describe your symptoms, when they began, and what makes them better or worse…', lab: 'Paste report values and reference ranges (remove personal details)…', visit: 'Write your concerns or symptoms to prepare for your appointment…' };
+    var placeholders = { chat: 'Ask a health question', symptoms: 'Describe your symptoms and when they began', lab: 'Paste report values and reference ranges', visit: 'Write your concerns or symptoms for your appointment', instructions: 'Paste discharge or care instructions with personal details removed', medlist: 'Paste medication names and label directions exactly as written', questions: 'Describe a concern or upcoming test for clinician questions' };
     document.querySelectorAll('.ai-tool').forEach(function (button) { button.addEventListener('click', function () { feature = button.getAttribute('data-feature'); document.querySelectorAll('.ai-tool').forEach(function (item) { item.classList.toggle('active', item === button); }); input.placeholder = placeholders[feature]; input.focus(); }); });
     function addMessage(text, kind) {
         var row = document.createElement('div'); row.className = 'chat-message ' + kind;

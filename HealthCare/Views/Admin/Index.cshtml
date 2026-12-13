@@ -1,6 +1,6 @@
 @model HealthCare.Models.AdminDashboardViewModel
 @{ ViewBag.Title = "Overview"; Layout = "~/Views/Shared/_Layout.cshtml"; }
-<div class="dashboard-heading"><div><p class="eyebrow">@DateTime.Now.ToString("dddd, MMMM dd, yyyy").ToUpperInvariant()</p><h1>Good day, @ViewBag.DisplayName</h1><p class="muted">Here is what is happening across your hospital today.</p></div><a href="@Url.Action("Index","Admin")" class="btn btn-light refresh-btn"><i class="fa-solid fa-arrows-rotate"></i> Refresh</a></div>
+<div class="dashboard-heading"><div><p class="eyebrow">@DateTime.Now.ToString("dddd, MMMM dd, yyyy").ToUpperInvariant()</p><h1>Good day, @ViewBag.DisplayName</h1><p class="muted">Here is what is happening across your hospital today.</p></div><a href="@Url.Action("Index","Admin", new { refresh = true })" class="btn btn-light refresh-btn"><i class="fa-solid fa-arrows-rotate"></i> Refresh</a></div>
 <div class="stats-grid">
  <div class="stat-card"><div class="stat-icon teal"><i class="fa-solid fa-bed-pulse"></i></div><span>Active patients</span><strong>@Model.Statistics.TotalPatients.ToString("N0")</strong><small>Registered patients</small></div>
  <div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-user-doctor"></i></div><span>Medical team</span><strong>@Model.Statistics.TotalDoctors.ToString("N0")</strong><small>Active doctors</small></div>

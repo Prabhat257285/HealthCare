@@ -20,6 +20,56 @@ namespace HealthCare.Controllers
 
         [AllowAnonymous] public ActionResult DoctorLogin(string returnUrl) { ViewBag.ReturnUrl = returnUrl; return View("DoctorLogin", new LoginViewModel()); }
 
+        [AllowAnonymous] public ActionResult PatientLogin(string returnUrl) { ViewBag.ReturnUrl = returnUrl; ViewBag.GoogleEnabled = GoogleEnabled(); return View(new LoginViewModel()); }
+
+        [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
+        public ActionResult PatientLogin(LoginViewModel model, string returnUrl)
+        {
+            return SignIn(model, returnUrl, "Patient", "PatientLogin");
+        }
+
+        [AllowAnonymous] public ActionResult PatientSignup() { return View(new PatientSignupViewModel()); }
+
+        [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
+        public ActionResult PatientSignup(PatientSignupViewModel model)
+        {
+            if (!ModelState.IsValid) return View(model);
+            try
+            {
+                _authentication.RegisterPatient(model.Email.Trim(), model.Password, model.FirstName.Trim(), model.LastName.Trim(), model.Phone);
+                TempData["Message"] = "Your patient account is ready. Sign in to continue.";
+                return RedirectToAction("PatientLogin");
+            }
+            catch (System.Data.SqlClient.SqlException ex)
+            {
+                System.Diagnostics.Trace.TraceError("Patient signup failed: {0}", ex);
+                ModelState.AddModelError("", ex.Number == 2627 || ex.Number == 2601 ? "An account already uses this email address." : "Unable to create your account. Please check the database setup and try again.");
+                return View(model);
+            }
+        }
+
+        [AllowAnonymous] public ActionResult DoctorSignup() { return View(new DoctorSignupViewModel()); }
+
+        [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
+        public ActionResult DoctorSignup(DoctorSignupViewModel model)
+        {
+            if (!ModelState.IsValid) return View(model);
+            try
+            {
+                _authentication.RegisterDoctor(model.Email.Trim(), model.Password, model.FirstName.Trim(), model.LastName.Trim(), model.Phone,
+                    model.LicenseNumber.Trim(), model.Specialization.Trim(), model.Biography);
+                TempData["Message"] = "Your registration was submitted. An administrator must verify and activate your clinician profile before portal access.";
+                return RedirectToAction("DoctorLogin");
+            }
+            catch (System.Data.SqlClient.SqlException ex)
+            {
+                System.Diagnostics.Trace.TraceError("Doctor signup failed: {0}", ex);
+                if (ex.Number == 2627 || ex.Number == 2601) ModelState.AddModelError("", "An account already uses this email or professional license number.");
+                else ModelState.AddModelError("", "Unable to submit your registration. Please check the database setup and try again.");
+                return View(model);
+            }
+        }
+
         [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
         public ActionResult Login(LoginViewModel model, string returnUrl)
         {
@@ -78,7 +128,7 @@ namespace HealthCare.Controllers
                 IssueAuthenticationCookie(user, false);
                 var returnUrl = Session["GoogleReturnUrl"] as string; Session.Remove("GoogleReturnUrl");
                 if (Url.IsLocalUrl(returnUrl) && CanAccessReturnUrl(user.RoleName, returnUrl)) return Redirect(returnUrl);
-                return RedirectToAction("Index", "Home");
+                return RedirectToAction("Index", "Patient");
             }
             catch (Exception ex)
             {
@@ -105,10 +155,16 @@ namespace HealthCare.Controllers
             {
                 var user = _authentication.Authenticate(model.Email, model.Password);
                 if (user == null || requiredRole != null && !string.Equals(user.RoleName, requiredRole, StringComparison.Ordinal)) { ModelState.AddModelError("", "The email or password is incorrect, or this account cannot access this sign-in page."); ViewBag.ReturnUrl = returnUrl; return View(viewName, model); }
+                if (string.Equals(user.RoleName, "Doctor", StringComparison.OrdinalIgnoreCase) && !_authentication.IsActiveDoctor(user.UserId))
+                {
+                    ModelState.AddModelError("", "Your clinician registration is awaiting administrator verification. You can sign in after your profile is activated.");
+                    ViewBag.ReturnUrl = returnUrl; return View(viewName, model);
+                }
                 IssueAuthenticationCookie(user, model.RememberMe);
                 if (Url.IsLocalUrl(returnUrl) && CanAccessReturnUrl(user.RoleName, returnUrl)) return Redirect(returnUrl);
                 if (user.RoleName == "Admin") return RedirectToAction("Index", "Admin");
                 if (user.RoleName == "Doctor") return RedirectToAction("Index", "Doctor");
+                if (user.RoleName == "Patient") return RedirectToAction("Index", "Patient");
                 return RedirectToAction("Index", "Home");
             }
             catch (System.Data.SqlClient.SqlException ex)
@@ -137,6 +193,7 @@ namespace HealthCare.Controllers
         private static bool CanAccessReturnUrl(string role, string returnUrl)
         {
             if (string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase)) return true;
+            if (string.Equals(role, "Patient", StringComparison.OrdinalIgnoreCase)) return returnUrl.StartsWith("/Patient", StringComparison.OrdinalIgnoreCase) || returnUrl.StartsWith("/HealthChat", StringComparison.OrdinalIgnoreCase) || returnUrl.StartsWith("/Account", StringComparison.OrdinalIgnoreCase);
             if (!string.Equals(role, "Doctor", StringComparison.OrdinalIgnoreCase)) return returnUrl.StartsWith("/Home", StringComparison.OrdinalIgnoreCase) || returnUrl.StartsWith("/Account", StringComparison.OrdinalIgnoreCase);
             return returnUrl.StartsWith("/Doctor", StringComparison.OrdinalIgnoreCase) || returnUrl.StartsWith("/Account/Profile", StringComparison.OrdinalIgnoreCase);
         }
@@ -155,6 +212,7 @@ namespace HealthCare.Controllers
             if (user == null) return RedirectToAction("Login");
             ViewBag.DisplayName = user.FirstName + " " + user.LastName;
             ViewBag.IsDoctor = User.IsInRole("Doctor");
+            ViewBag.IsPatient = User.IsInRole("Patient");
             return View(new ProfileViewModel { Email = user.Email, FirstName = user.FirstName, LastName = user.LastName });
         }
 

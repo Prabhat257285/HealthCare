@@ -48,6 +48,7 @@ namespace HealthCare.DAL
 
         public LoginUser FindOrCreateGooglePatient(string email, string firstName, string lastName)
         {
+            LoginUser user;
             using (var connection = new SqlConnection(_connectionString))
             using (var command = new SqlCommand("dbo.usp_Users_FindOrCreateGooglePatient", connection))
             {
@@ -59,9 +60,21 @@ namespace HealthCare.DAL
                 using (var reader = command.ExecuteReader())
                 {
                     if (!reader.Read()) return null;
-                    return new LoginUser { UserId=reader.GetInt32(0), Email=reader.GetString(1), PasswordHash=reader.GetString(2), PasswordSalt=reader.GetString(3), FirstName=reader.GetString(4), LastName=reader.GetString(5), IsActive=reader.GetBoolean(6), IsLocked=reader.GetBoolean(7), FailedLoginCount=reader.GetInt32(8), RoleName=reader.IsDBNull(9)?null:reader.GetString(9) };
+                    user = new LoginUser { UserId=reader.GetInt32(0), Email=reader.GetString(1), PasswordHash=reader.GetString(2), PasswordSalt=reader.GetString(3), FirstName=reader.GetString(4), LastName=reader.GetString(5), IsActive=reader.GetBoolean(6), IsLocked=reader.GetBoolean(7), FailedLoginCount=reader.GetInt32(8), RoleName=reader.IsDBNull(9)?null:reader.GetString(9) };
                 }
             }
+            if (string.Equals(user.RoleName, "Patient", StringComparison.OrdinalIgnoreCase))
+            {
+                using (var connection = new SqlConnection(_connectionString))
+                using (var command = new SqlCommand(@"IF NOT EXISTS(SELECT 1 FROM dbo.Patients WHERE UserId=@UserId)
+ AND EXISTS(SELECT 1 FROM dbo.UserRoles ur JOIN dbo.Roles r ON r.RoleId=ur.RoleId WHERE ur.UserId=@UserId AND r.Name='Patient')
+ INSERT dbo.Patients(UserId) VALUES(@UserId)", connection))
+                {
+                    command.Parameters.Add("@UserId", SqlDbType.Int).Value = user.UserId;
+                    connection.Open(); command.ExecuteNonQuery();
+                }
+            }
+            return user;
         }
 
         public int Create(string email, string hash, string salt, string first, string last, string role)
@@ -79,6 +92,73 @@ namespace HealthCare.DAL
                 command.Parameters.Add("@RoleName", SqlDbType.NVarChar, 50).Value = role;
                 connection.Open();
                 return Convert.ToInt32(command.ExecuteScalar());
+            }
+        }
+
+        public int CreatePatient(string email, string hash, string salt, string first, string last, string phone)
+        {
+            using (var connection = new SqlConnection(_connectionString))
+            {
+                connection.Open();
+                using (var transaction = connection.BeginTransaction())
+                using (var command = new SqlCommand(@"DECLARE @UserId int;
+INSERT dbo.Users(Email,PasswordHash,PasswordSalt,FirstName,LastName,Phone)
+VALUES(LOWER(LTRIM(RTRIM(@Email))),@PasswordHash,@PasswordSalt,@FirstName,@LastName,@Phone);
+SET @UserId=CONVERT(int,SCOPE_IDENTITY());
+INSERT dbo.UserRoles(UserId,RoleId) SELECT @UserId,RoleId FROM dbo.Roles WHERE Name='Patient';
+IF @@ROWCOUNT=0 THROW 50001,'Patient role is not configured.',1;
+INSERT dbo.Patients(UserId) VALUES(@UserId);
+SELECT @UserId;", connection, transaction))
+                {
+                    command.Parameters.Add("@Email", SqlDbType.NVarChar, 256).Value = email;
+                    command.Parameters.Add("@PasswordHash", SqlDbType.NVarChar, 512).Value = hash;
+                    command.Parameters.Add("@PasswordSalt", SqlDbType.NVarChar, 256).Value = salt;
+                    command.Parameters.Add("@FirstName", SqlDbType.NVarChar, 100).Value = first;
+                    command.Parameters.Add("@LastName", SqlDbType.NVarChar, 100).Value = last;
+                    command.Parameters.Add("@Phone", SqlDbType.NVarChar, 30).Value = string.IsNullOrWhiteSpace(phone) ? (object)DBNull.Value : phone;
+                    try { var id = Convert.ToInt32(command.ExecuteScalar()); transaction.Commit(); return id; }
+                    catch { transaction.Rollback(); throw; }
+                }
+            }
+        }
+
+        public int CreatePendingDoctor(string email, string hash, string salt, string first, string last, string phone, string licenseNumber, string specialization, string biography)
+        {
+            using (var connection = new SqlConnection(_connectionString))
+            {
+                connection.Open();
+                using (var transaction = connection.BeginTransaction())
+                using (var command = new SqlCommand(@"DECLARE @UserId int;
+INSERT dbo.Users(Email,PasswordHash,PasswordSalt,FirstName,LastName,Phone)
+VALUES(LOWER(LTRIM(RTRIM(@Email))),@PasswordHash,@PasswordSalt,@FirstName,@LastName,@Phone);
+SET @UserId=CONVERT(int,SCOPE_IDENTITY());
+INSERT dbo.UserRoles(UserId,RoleId) SELECT @UserId,RoleId FROM dbo.Roles WHERE Name='Doctor';
+IF @@ROWCOUNT=0 THROW 50001,'Doctor role is not configured.',1;
+INSERT dbo.Doctors(UserId,LicenseNumber,Specialization,Biography,IsActive) VALUES(@UserId,@LicenseNumber,@Specialization,@Biography,0);
+SELECT @UserId;", connection, transaction))
+                {
+                    command.Parameters.Add("@Email", SqlDbType.NVarChar, 256).Value = email;
+                    command.Parameters.Add("@PasswordHash", SqlDbType.NVarChar, 512).Value = hash;
+                    command.Parameters.Add("@PasswordSalt", SqlDbType.NVarChar, 256).Value = salt;
+                    command.Parameters.Add("@FirstName", SqlDbType.NVarChar, 100).Value = first;
+                    command.Parameters.Add("@LastName", SqlDbType.NVarChar, 100).Value = last;
+                    command.Parameters.Add("@Phone", SqlDbType.NVarChar, 30).Value = string.IsNullOrWhiteSpace(phone) ? (object)DBNull.Value : phone;
+                    command.Parameters.Add("@LicenseNumber", SqlDbType.NVarChar, 80).Value = licenseNumber;
+                    command.Parameters.Add("@Specialization", SqlDbType.NVarChar, 120).Value = specialization;
+                    command.Parameters.Add("@Biography", SqlDbType.NVarChar, 1000).Value = string.IsNullOrWhiteSpace(biography) ? (object)DBNull.Value : biography;
+                    try { var id = Convert.ToInt32(command.ExecuteScalar()); transaction.Commit(); return id; }
+                    catch { transaction.Rollback(); throw; }
+                }
+            }
+        }
+
+        public bool IsActiveDoctor(int userId)
+        {
+            using (var connection = new SqlConnection(_connectionString))
+            using (var command = new SqlCommand("SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.Doctors WHERE UserId=@UserId AND IsActive=1) THEN 1 ELSE 0 END", connection))
+            {
+                command.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
+                connection.Open(); return Convert.ToBoolean(command.ExecuteScalar());
             }
         }
 

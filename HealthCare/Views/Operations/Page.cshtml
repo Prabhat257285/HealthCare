@@ -93,7 +93,7 @@
                     {
                         <td><span class="state-badge @((currentStatus ?? "").ToLowerInvariant())">@(column.ColumnName == "IsActive" ? currentStatus : value)</span></td>
                     }
-                    else if (column.DataType == typeof(DateTime))
+                    else if (row[column] != DBNull.Value && column.DataType == typeof(DateTime))
                     {
                         <td>@(((DateTime)row[column]).ToString("dd MMM yyyy, h:mm tt"))</td>
                     }

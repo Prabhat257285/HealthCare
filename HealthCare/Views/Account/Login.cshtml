@@ -18,4 +18,6 @@
     }
     <div class="auth-foot"><i class="fa-solid fa-shield-halved"></i> Protected access for authorized hospital personnel</div>
 </div>
+<p class="auth-switch">Patient? <a href="@Url.Action("PatientLogin", "Account")">Sign in to your patient account</a> or <a href="@Url.Action("PatientSignup", "Account")">create one</a></p>
+<p class="auth-switch">Clinician? <a href="@Url.Action("DoctorSignup", "Account")">Request a doctor account</a></p>
 <p class="auth-switch">Doctor? <a href="@Url.Action("DoctorLogin", "Account")">Sign in to the clinical portal</a></p>
