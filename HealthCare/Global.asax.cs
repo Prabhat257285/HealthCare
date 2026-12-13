@@ -30,8 +30,15 @@ namespace HealthCare
                 var identity = new FormsIdentity(ticket);
                 var roles = string.IsNullOrWhiteSpace(ticket.UserData) ? new string[0] : ticket.UserData.Split(',');
                 Context.User = new System.Security.Principal.GenericPrincipal(identity, roles);
+                System.Threading.Thread.CurrentPrincipal = Context.User;
             }
             catch (System.Security.Cryptography.CryptographicException) { }
+        }
+
+        protected void Application_EndRequest()
+        {
+            if (Response.StatusCode == 401 && Context.User != null && Context.User.Identity.IsAuthenticated)
+                Response.StatusCode = 403;
         }
     }
 }

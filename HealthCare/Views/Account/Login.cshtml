@@ -12,6 +12,10 @@
         <div class="remember-row">@Html.CheckBoxFor(m => m.RememberMe) <span>Keep me signed in</span></div>
         <button class="btn btn-primary w-100" type="submit">Sign in <i class="fa-solid fa-arrow-right"></i></button>
     }
+    @if (ViewBag.GoogleEnabled == true) {
+        <div class="auth-divider"><span>or</span></div>
+        <a class="btn btn-outline-secondary w-100" href="@Url.Action("GoogleLogin", "Account", new { returnUrl = ViewBag.ReturnUrl })"><i class="fa-brands fa-google"></i> Continue with Google</a>
+    }
     <div class="auth-foot"><i class="fa-solid fa-shield-halved"></i> Protected access for authorized hospital personnel</div>
 </div>
 <p class="auth-switch">Doctor? <a href="@Url.Action("DoctorLogin", "Account")">Sign in to the clinical portal</a></p>

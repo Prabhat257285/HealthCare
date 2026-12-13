@@ -228,6 +228,26 @@ BEGIN
  ELSE UPDATE dbo.Users SET FailedLoginCount=FailedLoginCount+1,IsLocked=CASE WHEN FailedLoginCount+1>=10 THEN 1 ELSE IsLocked END WHERE UserId=@UserId;
 END;
 GO
+CREATE OR ALTER PROCEDURE dbo.usp_Users_FindOrCreateGooglePatient @Email nvarchar(256), @FirstName nvarchar(100), @LastName nvarchar(100)
+AS
+BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @UserId int;
+ BEGIN TRANSACTION;
+ SELECT @UserId=UserId FROM dbo.Users WITH (UPDLOCK,HOLDLOCK) WHERE Email=LOWER(LTRIM(RTRIM(@Email)));
+ IF @UserId IS NULL
+ BEGIN
+  INSERT dbo.Users(Email,PasswordHash,PasswordSalt,FirstName,LastName)
+  VALUES(LOWER(LTRIM(RTRIM(@Email))),CONVERT(varchar(64),HASHBYTES('SHA2_256',CONVERT(varchar(36),NEWID())),2),CONVERT(varchar(36),NEWID()),@FirstName,@LastName);
+  SET @UserId=SCOPE_IDENTITY();
+  INSERT dbo.UserRoles(UserId,RoleId) SELECT @UserId,RoleId FROM dbo.Roles WHERE Name='Patient';
+ END;
+ COMMIT;
+ SELECT TOP 1 u.UserId,u.Email,u.PasswordHash,u.PasswordSalt,u.FirstName,u.LastName,u.IsActive,u.IsLocked,u.FailedLoginCount,r.Name AS RoleName
+ FROM dbo.Users u LEFT JOIN dbo.UserRoles ur ON ur.UserId=u.UserId LEFT JOIN dbo.Roles r ON r.RoleId=ur.RoleId
+ WHERE u.UserId=@UserId ORDER BY CASE r.Name WHEN 'Admin' THEN 0 WHEN 'Doctor' THEN 1 WHEN 'Patient' THEN 2 ELSE 3 END;
+END;
+GO
 CREATE OR ALTER PROCEDURE dbo.usp_Dashboard_GetAdminStatistics
 AS
 BEGIN

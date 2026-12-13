@@ -31,6 +31,39 @@ namespace HealthCare.DAL
             }
         }
 
+        public LoginUser FindByEmail(string email)
+        {
+            using (var connection = new SqlConnection(_connectionString))
+            using (var command = new SqlCommand(@"SELECT TOP 1 u.UserId,u.Email,u.PasswordHash,u.PasswordSalt,u.FirstName,u.LastName,u.IsActive,u.IsLocked,u.FailedLoginCount,r.Name AS RoleName FROM dbo.Users u LEFT JOIN dbo.UserRoles ur ON ur.UserId=u.UserId LEFT JOIN dbo.Roles r ON r.RoleId=ur.RoleId WHERE u.Email=LOWER(LTRIM(RTRIM(@Email))) ORDER BY CASE r.Name WHEN 'Admin' THEN 0 WHEN 'Doctor' THEN 1 ELSE 2 END", connection))
+            {
+                command.Parameters.Add("@Email", SqlDbType.NVarChar, 256).Value = email;
+                connection.Open();
+                using (var reader = command.ExecuteReader())
+                {
+                    if (!reader.Read()) return null;
+                    return new LoginUser { UserId=reader.GetInt32(0), Email=reader.GetString(1), PasswordHash=reader.GetString(2), PasswordSalt=reader.GetString(3), FirstName=reader.GetString(4), LastName=reader.GetString(5), IsActive=reader.GetBoolean(6), IsLocked=reader.GetBoolean(7), FailedLoginCount=reader.GetInt32(8), RoleName=reader.IsDBNull(9)?null:reader.GetString(9) };
+                }
+            }
+        }
+
+        public LoginUser FindOrCreateGooglePatient(string email, string firstName, string lastName)
+        {
+            using (var connection = new SqlConnection(_connectionString))
+            using (var command = new SqlCommand("dbo.usp_Users_FindOrCreateGooglePatient", connection))
+            {
+                command.CommandType = CommandType.StoredProcedure;
+                command.Parameters.Add("@Email", SqlDbType.NVarChar, 256).Value = email;
+                command.Parameters.Add("@FirstName", SqlDbType.NVarChar, 100).Value = string.IsNullOrWhiteSpace(firstName) ? "Google" : firstName;
+                command.Parameters.Add("@LastName", SqlDbType.NVarChar, 100).Value = string.IsNullOrWhiteSpace(lastName) ? "User" : lastName;
+                connection.Open();
+                using (var reader = command.ExecuteReader())
+                {
+                    if (!reader.Read()) return null;
+                    return new LoginUser { UserId=reader.GetInt32(0), Email=reader.GetString(1), PasswordHash=reader.GetString(2), PasswordSalt=reader.GetString(3), FirstName=reader.GetString(4), LastName=reader.GetString(5), IsActive=reader.GetBoolean(6), IsLocked=reader.GetBoolean(7), FailedLoginCount=reader.GetInt32(8), RoleName=reader.IsDBNull(9)?null:reader.GetString(9) };
+                }
+            }
+        }
+
         public int Create(string email, string hash, string salt, string first, string last, string role)
         {
             using (var connection = new SqlConnection(_connectionString))
