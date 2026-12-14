@@ -37,8 +37,8 @@ namespace HealthCare.Controllers
 
         private async Task<ActionResult> GetAiResponse(string question, string feature)
         {
-            if (string.IsNullOrWhiteSpace(question) || question.Length > 4000)
-                return Json(new { ok = false, answer = "Please enter text of up to 4,000 characters." });
+            if (string.IsNullOrWhiteSpace(question))
+                return Json(new { ok = false, answer = "Please enter some text." });
 
             string task;
             switch (feature)

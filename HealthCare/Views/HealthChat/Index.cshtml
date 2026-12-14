@@ -23,7 +23,7 @@
     <form id="healthChatForm" class="health-chat-form" action="@Url.Action("Ask", "HealthChat")" method="post">
         @Html.AntiForgeryToken()
         <label class="sr-only" for="healthQuestion">Your health question</label>
-        <textarea id="healthQuestion" name="question" maxlength="2000" rows="2" placeholder="Ask a health question…" required></textarea>
+        <textarea id="healthQuestion" name="question" rows="2" placeholder="Ask a health question…" required></textarea>
         <button id="healthChatSend" type="submit" aria-label="Send question"><i class="fa-solid fa-paper-plane"></i></button>
     </form>
     <p class="health-chat-privacy">Please don’t include your name, contact details, or other identifying information.</p>
@@ -41,6 +41,13 @@
     var feature = 'chat';
     var placeholders = { chat: 'Ask a health question', symptoms: 'Describe your symptoms and when they began', lab: 'Paste report values and reference ranges', visit: 'Write your concerns or symptoms for your appointment', instructions: 'Paste discharge or care instructions with personal details removed', medlist: 'Paste medication names and label directions exactly as written', questions: 'Describe a concern or upcoming test for clinician questions' };
     document.querySelectorAll('.ai-tool').forEach(function (button) { button.addEventListener('click', function () { feature = button.getAttribute('data-feature'); document.querySelectorAll('.ai-tool').forEach(function (item) { item.classList.toggle('active', item === button); }); input.placeholder = placeholders[feature]; input.focus(); }); });
+    input.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+            event.preventDefault();
+            if (form.requestSubmit) form.requestSubmit(send);
+            else send.click();
+        }
+    });
     function addMessage(text, kind) {
         var row = document.createElement('div'); row.className = 'chat-message ' + kind;
         if (kind === 'assistant') { var icon = document.createElement('span'); icon.className = 'chat-icon'; icon.innerHTML = '<i class="fa-solid fa-heart-pulse"></i>'; row.appendChild(icon); }

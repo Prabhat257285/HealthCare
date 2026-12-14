@@ -11,12 +11,12 @@
 
 1. Start the SQL Server instance. The default application connection targets LocalDB at `(localdb)\MSSQLLocalDB`.
 2. In SSMS, connect to that exact instance. If you instead use SQL Server Express, the server is commonly `localhost\SQLEXPRESS`.
-3. Open `HealthcareDB_AllInOne.sql` and execute the complete script. It creates `HealthcareDB`, all 20 tables with primary keys, foreign keys, defaults, checks, and indexes, the five starter roles, table-valued types, and the stored procedures required by the app. It is safe to rerun for existing objects.
+3. Open `HealthcareDB_AllInOne.sql` and execute the complete script. It creates `HealthcareDB`, all 20 tables with primary keys, foreign keys, defaults, checks, performance indexes, the five starter roles, table-valued types, and the stored procedures required by the app. It is safe to rerun for existing objects.
 4. In Visual Studio, open `/Account/SetupAdmin` and create the first administrator.
 
 The 20 tables are: `Roles`, `Permissions`, `Users`, `UserRoles`, `Departments`, `Patients`, `Doctors`, `Staff`, `DoctorSchedules`, `Appointments`, `MedicalRecords`, `Medicines`, `Prescriptions`, `PrescriptionDetails`, `LabTests`, `PatientLabReports`, `Bills`, `BillDetails`, `Payments`, and `AuditLogs`.
 
-To run separate files instead, execute `001_HealthcareDB.sql`, then `002_AuthenticationDashboardProcedures.sql`, then `003_EntityCrudProcedures.sql` in that order.
+To run separate files instead, execute `001_HealthcareDB.sql`, then `002_AuthenticationDashboardProcedures.sql`, then `003_EntityCrudProcedures.sql` in that order. For an existing database, run `004_PerformanceIndexes.sql` once to add the dashboard and patient-portal indexes without rebuilding any tables.
 
 ## Connection string
 

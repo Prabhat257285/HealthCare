@@ -48,6 +48,9 @@ BEGIN
   SET @UserId=SCOPE_IDENTITY();
   INSERT dbo.UserRoles(UserId,RoleId) SELECT @UserId,RoleId FROM dbo.Roles WHERE Name='Patient';
  END;
+ IF EXISTS(SELECT 1 FROM dbo.UserRoles ur JOIN dbo.Roles r ON r.RoleId=ur.RoleId WHERE ur.UserId=@UserId AND r.Name='Patient')
+    AND NOT EXISTS(SELECT 1 FROM dbo.Patients WHERE UserId=@UserId)
+  INSERT dbo.Patients(UserId) VALUES(@UserId);
  COMMIT;
  SELECT TOP 1 u.UserId,u.Email,u.PasswordHash,u.PasswordSalt,u.FirstName,u.LastName,u.IsActive,u.IsLocked,u.FailedLoginCount,r.Name AS RoleName
  FROM dbo.Users u LEFT JOIN dbo.UserRoles ur ON ur.UserId=u.UserId LEFT JOIN dbo.Roles r ON r.RoleId=ur.RoleId
@@ -58,11 +61,14 @@ CREATE OR ALTER PROCEDURE dbo.usp_Dashboard_GetAdminStatistics
 AS
 BEGIN
  SET NOCOUNT ON;
+ DECLARE @Today datetime2(0)=CONVERT(date,SYSDATETIME());
+ DECLARE @Tomorrow datetime2(0)=DATEADD(day,1,@Today);
+ DECLARE @MonthStart datetime2(0)=DATEFROMPARTS(YEAR(@Today),MONTH(@Today),1);
  SELECT (SELECT COUNT(*) FROM dbo.Patients WHERE Status='Active') AS TotalPatients,
         (SELECT COUNT(*) FROM dbo.Doctors WHERE IsActive=1) AS TotalDoctors,
         (SELECT COUNT(*) FROM dbo.Appointments) AS TotalAppointments,
-        (SELECT COUNT(*) FROM dbo.Appointments WHERE StartsAt>=CONVERT(date,SYSDATETIME()) AND StartsAt<DATEADD(day,1,CONVERT(date,SYSDATETIME())) AND Status NOT IN ('Cancelled','NoShow')) AS TodaysAppointments,
-        (SELECT ISNULL(SUM(p.Amount),0) FROM dbo.Payments p WHERE p.PaidAt>=DATEFROMPARTS(YEAR(GETDATE()),MONTH(GETDATE()),1)) AS MonthlyRevenue,
+        (SELECT COUNT(*) FROM dbo.Appointments WHERE StartsAt>=@Today AND StartsAt<@Tomorrow AND Status NOT IN ('Cancelled','NoShow')) AS TodaysAppointments,
+        (SELECT ISNULL(SUM(p.Amount),0) FROM dbo.Payments p WHERE p.PaidAt>=@MonthStart) AS MonthlyRevenue,
         (SELECT COUNT(*) FROM dbo.Bills WHERE Status IN ('Pending','PartiallyPaid')) AS PendingBills;
 
  SELECT TOP(8) a.AppointmentId,a.StartsAt,a.Status,
@@ -70,7 +76,7 @@ BEGIN
         CONCAT(du.FirstName,' ',du.LastName) AS DoctorName,d.Specialization
  FROM dbo.Appointments a JOIN dbo.Patients p ON p.PatientId=a.PatientId JOIN dbo.Users pu ON pu.UserId=p.UserId
  JOIN dbo.Doctors d ON d.DoctorId=a.DoctorId JOIN dbo.Users du ON du.UserId=d.UserId
- WHERE a.StartsAt>=CONVERT(date,SYSDATETIME()) AND a.StartsAt<DATEADD(day,1,CONVERT(date,SYSDATETIME()))
+ WHERE a.StartsAt>=@Today AND a.StartsAt<@Tomorrow
  ORDER BY a.StartsAt;
 END;
 GO
