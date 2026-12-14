@@ -1,5 +1,6 @@
 using System;
 using System.Data.SqlClient;
+using System.Linq;
 using System.Web.Mvc;
 using HealthCare.DAL;
 using HealthCare.Models;
@@ -37,6 +38,19 @@ namespace HealthCare.Controllers
             var model = new PatientBookingViewModel { Doctors = _repository.GetDoctors(), StartsAt = DateTime.Now.AddDays(1).Date.AddHours(9), DoctorId = doctorId };
             PrepareLayout(User.Identity.Name, "Book an appointment");
             return View(model);
+        }
+
+        [HttpGet]
+        public ActionResult Availability(int doctorId, DateTime? date)
+        {
+            if (!date.HasValue) return Json(new { ok = false, message = "Choose a date to check availability." }, JsonRequestBehavior.AllowGet);
+            try
+            {
+                var day = date.Value.Date;
+                var slots = _repository.GetDoctorAvailability(doctorId, day, day.AddDays(1));
+                return Json(new { ok = true, slots = slots.Select(s => new { startsAt = s.StartsAt.ToString("HH:mm"), endsAt = s.EndsAt.ToString("HH:mm") }) }, JsonRequestBehavior.AllowGet);
+            }
+            catch (SqlException ex) { System.Diagnostics.Trace.TraceError("Doctor availability lookup failed: {0}", ex); return new HttpStatusCodeResult(503); }
         }
 
         [HttpPost, ValidateAntiForgeryToken]

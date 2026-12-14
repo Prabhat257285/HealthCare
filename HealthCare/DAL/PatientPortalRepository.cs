@@ -47,6 +47,21 @@ namespace HealthCare.DAL
             using (var connection = new SqlConnection(_connectionString)) { connection.Open(); return GetDoctors(connection); }
         }
 
+        public IList<PatientAppointmentSlot> GetDoctorAvailability(int doctorId, DateTime from, DateTime to)
+        {
+            var result = new List<PatientAppointmentSlot>();
+            using (var connection = new SqlConnection(_connectionString))
+            using (var command = new SqlCommand(@"SELECT StartsAt,EndsAt FROM dbo.Appointments WHERE DoctorId=@DoctorId AND Status IN ('Booked','Confirmed','CheckedIn') AND StartsAt>=@From AND StartsAt<@To ORDER BY StartsAt", connection))
+            {
+                command.Parameters.Add("@DoctorId", SqlDbType.Int).Value = doctorId;
+                command.Parameters.Add("@From", SqlDbType.DateTime2).Value = from.ToUniversalTime();
+                command.Parameters.Add("@To", SqlDbType.DateTime2).Value = to.ToUniversalTime();
+                connection.Open();
+                using (var reader = command.ExecuteReader()) while (reader.Read()) result.Add(new PatientAppointmentSlot { StartsAt = DateTime.SpecifyKind(reader.GetDateTime(0), DateTimeKind.Utc).ToLocalTime(), EndsAt = DateTime.SpecifyKind(reader.GetDateTime(1), DateTimeKind.Utc).ToLocalTime() });
+            }
+            return result;
+        }
+
         private static IList<PatientPortalDoctor> GetDoctors(SqlConnection connection)
         {
             var result = new List<PatientPortalDoctor>();

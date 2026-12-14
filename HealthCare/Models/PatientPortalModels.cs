@@ -24,6 +24,12 @@ namespace HealthCare.Models
         public decimal Fee { get; set; }
     }
 
+    public class PatientAppointmentSlot
+    {
+        public DateTime StartsAt { get; set; }
+        public DateTime EndsAt { get; set; }
+    }
+
     public class PatientPortalRecord
     {
         public string Diagnosis { get; set; }
