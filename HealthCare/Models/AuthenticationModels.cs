@@ -5,14 +5,14 @@ namespace HealthCare.Models
     public class LoginViewModel
     {
         [Required, EmailAddress, StringLength(256)] public string Email { get; set; }
-        [Required, DataType(DataType.Password), StringLength(128, MinimumLength = 10)] public string Password { get; set; }
+        [Required, DataType(DataType.Password), StringLength(128, MinimumLength = 7)] public string Password { get; set; }
         public bool RememberMe { get; set; }
     }
 
     public class AdminSetupViewModel
     {
         [Required, EmailAddress, StringLength(256)] public string Email { get; set; }
-        [Required, StringLength(128, MinimumLength = 12), DataType(DataType.Password)] public string Password { get; set; }
+        [Required, StringLength(128, MinimumLength = 7), DataType(DataType.Password)] public string Password { get; set; }
         [Required, Compare("Password"), DataType(DataType.Password), Display(Name = "Confirm password")] public string ConfirmPassword { get; set; }
         [Required, StringLength(100)] public string FirstName { get; set; }
         [Required, StringLength(100)] public string LastName { get; set; }
