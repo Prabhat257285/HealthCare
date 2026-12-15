@@ -1,6 +1,7 @@
 using System;
 using System.Data.SqlClient;
 using System.Linq;
+using System.Collections.Generic;
 using System.Web.Mvc;
 using HealthCare.DAL;
 using HealthCare.Models;
@@ -20,10 +21,56 @@ namespace HealthCare.Controllers
             {
                 var model = _repository.GetDashboard(User.Identity.Name);
                 if (model == null) return new HttpStatusCodeResult(403, "This account is not linked to an active patient profile.");
+                model.Reminders = GetReminders();
                 PrepareLayout(model.DisplayName, "Patient dashboard");
                 return View(model);
             }
             catch (SqlException ex) { return DatabaseError(ex); }
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult AddReminder(PatientAppointmentReminder reminder)
+        {
+            if (ModelState.IsValid && reminder.RemindAt > DateTime.Now && reminder.RemindAt <= DateTime.Now.AddDays(30))
+            {
+                var reminders = GetReminders();
+                if (reminders.Count < 10)
+                {
+                    reminder.Id = Guid.NewGuid();
+                    reminder.Title = reminder.Title.Trim();
+                    reminder.CreatedAt = DateTime.Now;
+                    reminders.Add(reminder);
+                    Session[ReminderSessionKey] = reminders;
+                    TempData["PatientMessage"] = "Reminder saved on this device.";
+                }
+                else TempData["PatientError"] = "You can keep up to 10 reminders at a time. Remove one to add another.";
+            }
+            else TempData["PatientError"] = "Enter a reminder and choose a time in the next 30 days.";
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult RemoveReminder(Guid id)
+        {
+            var reminders = GetReminders();
+            reminders.RemoveAll(item => item.Id == id);
+            Session[ReminderSessionKey] = reminders;
+            TempData["PatientMessage"] = "Reminder removed.";
+            return RedirectToAction("Index");
+        }
+
+        private const string ReminderSessionKey = "Patient.AppointmentReminders";
+
+        private List<PatientAppointmentReminder> GetReminders()
+        {
+            var reminders = Session[ReminderSessionKey] as List<PatientAppointmentReminder>;
+            if (reminders == null)
+            {
+                reminders = new List<PatientAppointmentReminder>();
+                Session[ReminderSessionKey] = reminders;
+            }
+            reminders.RemoveAll(item => item.RemindAt <= DateTime.Now);
+            return reminders.OrderBy(item => item.RemindAt).ToList();
         }
 
         public ActionResult Appointments() { return Section("appointments"); }

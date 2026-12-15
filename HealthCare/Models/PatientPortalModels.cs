@@ -80,6 +80,17 @@ namespace HealthCare.Models
         public IList<PatientPortalAppointment> Appointments { get; set; }
         public IList<PatientPortalDoctor> Doctors { get; set; }
         public IList<PatientPortalRecord> RecentRecords { get; set; }
+        public IList<PatientAppointmentReminder> Reminders { get; set; }
+    }
+
+    public class PatientAppointmentReminder
+    {
+        public Guid Id { get; set; }
+        [Required, StringLength(80), Display(Name = "Reminder")]
+        public string Title { get; set; }
+        [Required, Display(Name = "Remind me at")]
+        public DateTime RemindAt { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 
     public class PatientSectionViewModel
