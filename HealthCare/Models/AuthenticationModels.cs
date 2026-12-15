@@ -8,7 +8,7 @@ namespace HealthCare.Models
         [Required, DataType(DataType.Password), StringLength(128, MinimumLength = 7)] public string Password { get; set; }
         public bool RememberMe { get; set; }
     }
-
+     
     public class AdminSetupViewModel
     {
         [Required, EmailAddress, StringLength(256)] public string Email { get; set; }
